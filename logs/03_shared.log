@@ -1,0 +1,38 @@
+
+########## 3. 공유 디렉토리 /srv/practice/shared (devteam 만 읽기·쓰기) ##########
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo mkdir /srv/practice/shared
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo chown devuser:devteam /srv/practice/shared
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo chmod 2770 /srv/practice/shared
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -ld /srv/practice/shared
+drwxrws--- 2 devuser devteam 4096 Dec 27 22:05 /srv/practice/shared
+# --- devuser 로 전환 (devteam 소속) ---
+devuser@DESKTOP-0CC0OQH:/srv/practice$ whoami
+devuser
+devuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice/shared && pwd
+/srv/practice/shared
+devuser@DESKTOP-0CC0OQH:/srv/practice$ echo 'team memo' > /srv/practice/shared/memo.txt
+devuser@DESKTOP-0CC0OQH:/srv/practice$ cat /srv/practice/shared/memo.txt
+team memo
+devuser@DESKTOP-0CC0OQH:/srv/practice$ ls -l /srv/practice/shared
+total 4
+-rw-rw-r-- 1 devuser devteam 10 Dec 27 22:05 memo.txt
+# --- guestuser 로 전환 (devteam 비소속) ---
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ whoami
+guestuser
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ id
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ cat /srv/practice/shared/memo.txt
+cat: /srv/practice/shared/memo.txt: Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/shared/memo2.txt
+touch: cannot touch '/srv/practice/shared/memo2.txt': Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice/shared
+bash: cd: /srv/practice/shared: Permission denied
+# --- 거부 뒤 파일이 정말 안 생겼는지 devuser 로 확인 ---
+devuser@DESKTOP-0CC0OQH:/srv/practice$ ls -l /srv/practice/shared
+total 4
+-rw-rw-r-- 1 devuser devteam 10 Dec 27 22:05 memo.txt
+# --- 어느 자리가 거부를 만드는지: 소유자/그룹/기타 ---
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared
+drwxrws--- 2770 owner=devuser group=devteam /srv/practice/shared

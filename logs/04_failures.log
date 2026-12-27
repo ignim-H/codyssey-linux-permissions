@@ -1,0 +1,99 @@
+
+########## 4. 권한 거부 3종 (읽기 / 실행 / 디렉토리 진입) ##########
+# [4-1 읽기 거부] 소유자 칸에서 r 을 뺀 파일
+ignim@DESKTOP-0CC0OQH:/srv/practice$ echo 'secret plan' > notes.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod 044 notes.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l notes.txt
+----r--r-- 1 ignim ignim 12 Dec 27 22:05 notes.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cat notes.txt
+cat: notes.txt: Permission denied
+# 원인 확인: 누가, 어느 부류(소유자/그룹/기타)로 검사받는지
+ignim@DESKTOP-0CC0OQH:/srv/practice$ id -un
+ignim
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' notes.txt
+----r--r-- 44 owner=ignim group=ignim notes.txt
+devuser@DESKTOP-0CC0OQH:/srv/practice$ cat /srv/practice/notes.txt
+secret plan
+# 복구
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod 644 notes.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l notes.txt
+-rw-r--r-- 1 ignim ignim 12 Dec 27 22:05 notes.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cat notes.txt
+secret plan
+# [4-2 실행 거부] run.sh 에 실행 권한을 주고 뺀 뒤 실행
+ignim@DESKTOP-0CC0OQH:/srv/practice$ printf '#!/bin/bash\nwhoami\n' > run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cat run.sh
+#!/bin/bash
+whoami
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod 755 run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l run.sh
+-rwxr-xr-x 1 ignim ignim 19 Dec 27 22:05 run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ./run.sh; echo $?
+ignim
+0
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod a-x run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l run.sh
+-rw-r--r-- 1 ignim ignim 19 Dec 27 22:05 run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ./run.sh; echo $?
+bash: ./run.sh: Permission denied
+126
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo -u ignim ./run.sh; echo $?
+sudo: ./run.sh: command not found
+1
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo /srv/practice/run.sh; echo $?
+sudo: /srv/practice/run.sh: command not found
+1
+# 원인 확인: 파일에 x 가 없는지, 읽기는 되는지
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' run.sh
+-rw-r--r-- 644 owner=ignim group=ignim run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ bash run.sh; echo $?
+ignim
+0
+# 복구
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod u+x run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l run.sh
+-rwxr--r-- 1 ignim ignim 19 Dec 27 22:05 run.sh
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ./run.sh; echo $?
+ignim
+0
+# [4-3 디렉토리 진입 거부] x 를 뺀 디렉토리
+ignim@DESKTOP-0CC0OQH:/srv/practice$ mkdir locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ echo 'inside' > locked/a.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l locked/a.txt
+-rw-r--r-- 1 ignim ignim 7 Dec 27 22:05 locked/a.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod 644 locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -ld locked
+drw-r--r-- 2 ignim ignim 4096 Dec 27 22:05 locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cd locked
+bash: cd: locked: Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cat locked/a.txt
+cat: locked/a.txt: Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -l locked
+ls: cannot access 'locked/a.txt': Permission denied
+total 0
+-????????? ? ? ? ?            ? a.txt
+# 원인 확인: 경로의 어느 단계에서 막히는지
+ignim@DESKTOP-0CC0OQH:/srv/practice$ namei -l /srv/practice/locked/a.txt
+f: /srv/practice/locked/a.txt
+drwxr-xr-x root  root  /
+drwxr-xr-x root  root  srv
+drwxr-xr-x ignim ignim practice
+drw-r--r-- ignim ignim locked
+                       a.txt - Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' locked
+drw-r--r-- 644 owner=ignim group=ignim locked
+# 복구
+ignim@DESKTOP-0CC0OQH:/srv/practice$ chmod 755 locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -ld locked
+drwxr-xr-x 2 ignim ignim 4096 Dec 27 22:05 locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cd locked && pwd
+/srv/practice/locked
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cat locked/a.txt
+inside
+ignim@DESKTOP-0CC0OQH:/srv/practice$ namei -l /srv/practice/locked/a.txt
+f: /srv/practice/locked/a.txt
+drwxr-xr-x root  root  /
+drwxr-xr-x root  root  srv
+drwxr-xr-x ignim ignim practice
+drwxr-xr-x ignim ignim locked
+-rw-r--r-- ignim ignim a.txt

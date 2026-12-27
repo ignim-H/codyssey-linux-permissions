@@ -1,0 +1,21 @@
+
+########## 7. 최종 상태 ##########
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls -la /srv/practice
+total 24
+drwxr-xr-x 4 ignim   ignim   4096 Dec 27 22:05 .
+drwxr-xr-x 3 root    root    4096 Dec 27 22:05 ..
+-rw-r--r-- 1 ignim   ignim      0 Dec 27 22:05 bonus_ignim.txt
+drwxr-xr-x 2 ignim   ignim   4096 Dec 27 22:05 locked
+-rw-r--r-- 1 ignim   ignim     12 Dec 27 22:05 notes.txt
+-rwxr--r-- 1 ignim   ignim     19 Dec 27 22:05 run.sh
+drwxrws--- 2 devuser devteam 4096 Dec 27 22:05 shared
+devuser@DESKTOP-0CC0OQH:/srv/practice$ ls -la /srv/practice/shared
+total 12
+drwxrws--- 2 devuser devteam 4096 Dec 27 22:05 .
+drwxr-xr-x 4 ignim   ignim   4096 Dec 27 22:05 ..
+-rw-rw-r-- 1 devuser devteam    0 Dec 27 22:05 bonus_devuser.txt
+-rw-rw-r-- 1 devuser devteam   10 Dec 27 22:05 memo.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ getent group devteam
+devteam:x:1001:devuser
+
+[완료] 기록 폴더: /mnt/c/Users/CEO/Documents/linux41-kit/logs/lab

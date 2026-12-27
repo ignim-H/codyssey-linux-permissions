@@ -1,0 +1,43 @@
+
+########## 1. 실습 디렉토리, 사용자 2개와 그룹 1개 ##########
+ignim@DESKTOP-0CC0OQH:~$ ls -ld /srv
+drwxr-xr-x 2 root root 4096 Mar  9  2026 /srv
+ignim@DESKTOP-0CC0OQH:~$ mkdir /srv/practice
+mkdir: cannot create directory ‘/srv/practice’: Permission denied
+ignim@DESKTOP-0CC0OQH:~$ sudo mkdir /srv/practice
+ignim@DESKTOP-0CC0OQH:~$ sudo chown ignim:ignim /srv/practice
+ignim@DESKTOP-0CC0OQH:~$ ls -ld /srv/practice
+drwxr-xr-x 2 ignim ignim 4096 Dec 27 22:05 /srv/practice
+ignim@DESKTOP-0CC0OQH:~$ sudo groupadd devteam
+ignim@DESKTOP-0CC0OQH:~$ sudo useradd -m -s /bin/bash devuser
+ignim@DESKTOP-0CC0OQH:~$ sudo useradd -m -s /bin/bash guestuser
+ignim@DESKTOP-0CC0OQH:~$ sudo usermod -aG devteam devuser
+ignim@DESKTOP-0CC0OQH:~$ id ignim
+uid=1000(ignim) gid=1000(ignim) groups=1000(ignim),27(sudo)
+ignim@DESKTOP-0CC0OQH:~$ id devuser
+uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
+ignim@DESKTOP-0CC0OQH:~$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+ignim@DESKTOP-0CC0OQH:~$ getent group devteam
+devteam:x:1001:devuser
+ignim@DESKTOP-0CC0OQH:~$ sudo passwd -S devuser guestuser 2>/dev/null || { sudo passwd -S devuser; sudo passwd -S guestuser; }
+devuser L 12/27/2026 0 99999 7 -1
+guestuser L 12/27/2026 0 99999 7 -1
+# --- devuser 로 전환 (sudo -u devuser 로 그 계정의 셸을 띄움) ---
+devuser@DESKTOP-0CC0OQH:/tmp$ whoami
+devuser
+devuser@DESKTOP-0CC0OQH:/tmp$ id
+uid=1001(devuser) gid=1002(devuser) groups=1002(devuser),1001(devteam)
+# --- guestuser 로 전환 ---
+guestuser@DESKTOP-0CC0OQH:/tmp$ whoami
+guestuser
+guestuser@DESKTOP-0CC0OQH:/tmp$ id
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+# --- su 로 전환해도 같은지 확인 (root 가 su 를 실행하므로 대상 계정 암호 불필요) ---
+ignim@DESKTOP-0CC0OQH:/tmp$ sudo su - devuser -c whoami
+devuser
+ignim@DESKTOP-0CC0OQH:/tmp$ sudo su - guestuser -c whoami
+guestuser
+# --- 다시 내 계정 ---
+ignim@DESKTOP-0CC0OQH:~$ whoami
+ignim

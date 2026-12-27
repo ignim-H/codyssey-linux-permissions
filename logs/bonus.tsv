@@ -1,0 +1,7 @@
+account	dir	list	create	enter
+ignim	/srv/practice	됨	됨	됨
+ignim	/srv/practice/shared	ls: cannot open directory '/srv/practice/shared': Permission denied	touch: cannot touch '/srv/practice/shared/bonus_ignim.txt': Permission denied	bash: cd: /srv/practice/shared: Permission denied
+devuser	/srv/practice	됨	touch: cannot touch '/srv/practice/bonus_devuser.txt': Permission denied	됨
+devuser	/srv/practice/shared	됨	됨	됨
+guestuser	/srv/practice	됨	touch: cannot touch '/srv/practice/bonus_guestuser.txt': Permission denied	됨
+guestuser	/srv/practice/shared	ls: cannot open directory '/srv/practice/shared': Permission denied	touch: cannot touch '/srv/practice/shared/bonus_guestuser.txt': Permission denied	bash: cd: /srv/practice/shared: Permission denied

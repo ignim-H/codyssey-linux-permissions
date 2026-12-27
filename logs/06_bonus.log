@@ -1,0 +1,50 @@
+
+########## 6. 보너스 - 계정별 접근 범위 ##########
+# --- ignim : /srv/practice ---
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice
+locked	notes.txt  run.sh  shared
+ignim@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/bonus_ignim.txt
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice && pwd
+/srv/practice
+# --- ignim : /srv/practice/shared ---
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/shared/bonus_ignim.txt
+touch: cannot touch '/srv/practice/shared/bonus_ignim.txt': Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice/shared && pwd
+bash: cd: /srv/practice/shared: Permission denied
+# --- devuser : /srv/practice ---
+devuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice
+bonus_ignim.txt  locked  notes.txt  run.sh  shared
+devuser@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/bonus_devuser.txt
+touch: cannot touch '/srv/practice/bonus_devuser.txt': Permission denied
+devuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice && pwd
+/srv/practice
+# --- devuser : /srv/practice/shared ---
+devuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+memo.txt
+devuser@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/shared/bonus_devuser.txt
+devuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice/shared && pwd
+/srv/practice/shared
+# --- guestuser : /srv/practice ---
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice
+bonus_ignim.txt  locked  notes.txt  run.sh  shared
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/bonus_guestuser.txt
+touch: cannot touch '/srv/practice/bonus_guestuser.txt': Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice && pwd
+/srv/practice
+# --- guestuser : /srv/practice/shared ---
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ touch /srv/practice/shared/bonus_guestuser.txt
+touch: cannot touch '/srv/practice/shared/bonus_guestuser.txt': Permission denied
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ cd /srv/practice/shared && pwd
+bash: cd: /srv/practice/shared: Permission denied
+
+account	dir	list	create	enter
+ignim	/srv/practice	됨	됨	됨
+ignim	/srv/practice/shared	ls: cannot open directory '/srv/practice/shared': Permission denied	touch: cannot touch '/srv/practice/shared/bonus_ignim.txt': Permission denied	bash: cd: /srv/practice/shared: Permission denied
+devuser	/srv/practice	됨	touch: cannot touch '/srv/practice/bonus_devuser.txt': Permission denied	됨
+devuser	/srv/practice/shared	됨	됨	됨
+guestuser	/srv/practice	됨	touch: cannot touch '/srv/practice/bonus_guestuser.txt': Permission denied	됨
+guestuser	/srv/practice/shared	ls: cannot open directory '/srv/practice/shared': Permission denied	touch: cannot touch '/srv/practice/shared/bonus_guestuser.txt': Permission denied	bash: cd: /srv/practice/shared: Permission denied

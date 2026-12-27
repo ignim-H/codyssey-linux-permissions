@@ -1,0 +1,21 @@
+
+########## 5. 프로세스 실행 계정과 sudo 범위 ##########
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sleep 300 > /dev/null 2>&1 &
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo sleep 300 > /dev/null 2>&1 &
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ps -eo user:20,pid,ppid,comm | grep -E 'sleep|sudo'
+ignim                   2404     458 sleep
+root                    2418     458 sudo
+root                    2420    2418 sudo
+root                    2421    2420 sleep
+ignim@DESKTOP-0CC0OQH:/srv/practice$ kill 2421
+bash: kill: (2421) - Operation not permitted
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ps -o user,pid,comm -p 2421
+USER         PID COMMAND
+root        2421 sleep
+# 정리
+ignim@DESKTOP-0CC0OQH:/srv/practice$ kill 2404; echo $?
+0
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo kill 2421; echo $?
+0
+ignim@DESKTOP-0CC0OQH:/srv/practice$ ps -eo user:20,pid,stat,comm | grep sleep; echo $?
+1

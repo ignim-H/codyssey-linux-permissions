@@ -1,0 +1,18 @@
+
+########## 0. 환경 ##########
+ignim@DESKTOP-0CC0OQH:~$ cat /etc/os-release | head -4
+PRETTY_NAME="Ubuntu 22.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="22.04"
+VERSION="22.04.5 LTS (Jammy Jellyfish)"
+ignim@DESKTOP-0CC0OQH:~$ uname -r
+6.18.58.1-microsoft-standard-WSL2
+ignim@DESKTOP-0CC0OQH:~$ whoami
+ignim
+ignim@DESKTOP-0CC0OQH:~$ id
+uid=1000(ignim) gid=1000(ignim) groups=1000(ignim),27(sudo)
+# sudo 암호를 한 번 확인합니다 (화면에 직접 입력)
+ignim@DESKTOP-0CC0OQH:~$ sudo -l -U ignim | tail -3
+
+User ignim may run the following commands on DESKTOP-0CC0OQH:
+    (ALL : ALL) ALL
