@@ -14,7 +14,7 @@ def parse(name):
         if m:
             cur = {'user': m[1], 'cwd': m[3], 'cmd': m[4], 'line': line, 'out': []}
             entries.append(cur)
-        elif line.startswith('# ') or line.startswith('##########'):
+        elif line.startswith('# ') or line.startswith('##########') or line.startswith('[완료]'):
             cur = None
         elif cur is not None:
             cur['out'].append(line)
@@ -23,7 +23,7 @@ def parse(name):
             e['out'].pop()
     return entries
 
-S = {n: parse(n) for n in ['00_env', '01_accounts', '02_delete', '03_shared', '04_failures', '05_process', '06_bonus', '07_final']}
+S = {n: parse(n) for n in ['00_env', '01_accounts', '02_delete', '03_shared', '04_failures', '05_process', '06_bonus', '07_final', '08_group']}
 ALL = [e for n in S for e in S[n]]
 HOST = ALL[0]['line'].split('@')[1].split(':')[0]
 ME = ALL[0]['user']
@@ -72,6 +72,19 @@ checklist = f"""# 계정과 권한 점검 체크리스트
 - 실행 계정: `{ME}` (sudo 그룹의 일반 계정). 관리자 권한이 필요한 명령에만 `sudo` 를 붙였다.
 - 표의 결과는 모두 [`scripts/lab.sh`](../scripts/lab.sh) 가 실제로 실행해 남긴 표준 출력 원문이다. 전체 기록은 [`logs/`](../logs/) 에 있다.
 
+요구사항의 "화면"은 스크린샷 대신 표준 출력 원문을 코드 블록으로 붙이라는 제출 규칙에 따라 텍스트로 남겼다. 공유 디렉토리 접근 성공(devuser)과 거부(guestuser) 화면은 [5. 원문 기록 > 공유 디렉토리](#공유-디렉토리)에 있다.
+
+## 0. 계정·그룹 생성과 소속 확인
+
+| 계정·그룹 | 만든 명령 | 소속 확인 (`id` / `getent group`) |
+|---|---|---|
+| devteam (그룹) | `sudo groupadd devteam` | {V('01_accounts', 'getent group devteam')} |
+| devuser (그룹 안) | `sudo useradd -m -s /bin/bash devuser`<br>`sudo usermod -aG devteam devuser` | {V('01_accounts', 'id devuser')} |
+| guestuser (그룹 밖) | `sudo useradd -m -s /bin/bash guestuser` | {V('01_accounts', 'id guestuser')} |
+| {ME} (실습 계정) | 처음부터 있던 sudo 가능 일반 계정 | {V('01_accounts', f'id {ME}')} |
+
+`gid=` 는 계정을 만들 때 자동으로 생긴 같은 이름의 기본 그룹이고, 팀 그룹 devteam 은 `groups=` 에 추가 그룹으로 붙는다.
+
 ## 1. 점검표
 
 | 항목 | 확인 명령어 | 결과 |
@@ -90,6 +103,7 @@ checklist = f"""# 계정과 권한 점검 체크리스트
 | devuser 읽기·쓰기 (devuser 셸) | `echo 'team memo' > /srv/practice/shared/memo.txt`<br>`cat /srv/practice/shared/memo.txt` | 쓰기 성공, 읽기 {V('03_shared', 'cat /srv/practice/shared/memo.txt', 'devuser')} |
 | guestuser 접근 (guestuser 셸) | `ls /srv/practice/shared`<br>`touch /srv/practice/shared/memo2.txt` | {V('03_shared', 'ls /srv/practice/shared', 'guestuser')}<br>{V('03_shared', 'touch /srv/practice/shared/memo2.txt', 'guestuser')} |
 | 거부를 만든 자리 | `stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared` | {V('03_shared', "stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared")}<br>guestuser 는 소유자도 그룹도 아니라 **기타 자리(0 = ---)** 로 검사받아 거부 |
+| 그룹 소속만 바꿔 접근 열고 닫기 | `sudo usermod -aG devteam guestuser`<br>`sudo gpasswd -d guestuser devteam`<br>(각각 뒤에 guestuser 로 `ls /srv/practice/shared`) | 추가 후 {V('08_group', 'ls /srv/practice/shared', 'guestuser', 1)}, 제거 후 {V('08_group', 'ls /srv/practice/shared', 'guestuser', 2)}. 디렉토리 권한은 내내 {V('08_group', "stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared", None, 0)} |
 | 프로세스 실행 계정 | `sleep 300 > /dev/null 2>&1 &`<br>`sudo sleep 300 > /dev/null 2>&1 &`<br>`ps -eo user:20,pid,ppid,comm \\| grep -E 'sleep\\|sudo'` | {c(ps_line)} |
 | sudo 로 띄운 프로세스 kill | `{kill_e['cmd']}` | {c(chr(10).join(kill_e['out']))} |
 
@@ -100,6 +114,8 @@ checklist = f"""# 계정과 권한 점검 체크리스트
 | 실습 디렉토리(`drwxr-xr-x`)에 읽기 전용 파일(444)을 만들고 삭제해 본다 | `rm -f` 가 메시지 없이 종료 코드 {c(out('02_delete', 'rm -f readonly.txt; echo $?', None, 0))} 로 끝났고, 다시 보니 {c(out('02_delete', 'ls -l readonly.txt', None, 1))} → **삭제됨** |
 | 같은 이름의 읽기 전용 파일을 다시 만들고, 디렉토리의 쓰기 권한을 제거(`dr-xr-xr-x`, 555)한 뒤 삭제해 본다 | {c(out('02_delete', 'rm -f readonly.txt; echo $?', None, 1))} → 파일이 {c(out('02_delete', 'ls -l readonly.txt', None, 3))} 그대로 **남아 있음** |
 
+**한 줄 요약: 파일의 444 는 내용을 지키고, 파일이 지워지는지는 디렉토리의 w 가 정한다.**
+
 **두 시도의 결과가 달랐던 이유.** 파일을 지운다는 것은 파일 내용을 고치는 일이 아니라, 그 파일이 들어 있는 디렉토리의 목록에서 이름 한 줄을 빼는 일이다. 그래서 삭제할 수 있는지는 파일 자신의 권한(444)이 아니라 **상위 디렉토리의 w(그리고 들어갈 수 있는 x) 권한**이 정한다. 첫 번째 시도에서는 `/srv/practice` 가 `rwx`(755)라서 444 파일도 지워졌고, 두 번째 시도에서는 같은 444 파일인데도 디렉토리를 `r-x`(555)로 바꾸자 목록을 고칠 수 없어 `Permission denied` 가 나왔다. 파일의 444 는 내용을 고치는 것(`echo 'more' >> readonly.txt` → {c(out('02_delete', "echo 'more' >> readonly.txt"))})만 막는다. 두 시도 모두 일반 계정 `{ME}` 로 했다. root 로 했다면 디렉토리 권한 검사를 건너뛰어 두 번 다 지워졌을 것이다.
 
 ## 3. rwx 권한 대응표
@@ -109,7 +125,25 @@ checklist = f"""# 계정과 권한 점검 체크리스트
 | 파일 | 내용 읽기: `cat readonly.txt` → {V('02_delete', 'cat readonly.txt')} | 내용 고치기. 444 라 꺼져 있어서 `echo 'more' >> readonly.txt` → {V('02_delete', "echo 'more' >> readonly.txt")} | 프로그램으로 실행: `run.sh` 에 x 가 있을 때 `./run.sh` → {V('04_failures', './run.sh; echo $?', None, 0)}, 뺐을 때 {c(first_line(out('04_failures', './run.sh; echo $?', None, 1)))} | 444 (`-r--r--r--`) |
 | 디렉토리 | 안의 이름 목록 보기: 555 에서도 `ls /srv/practice` → {V('02_delete', 'ls /srv/practice', None, 0)} | 안에 파일 만들기·지우기·이름 바꾸기. 555 라 꺼져 있어서 `touch` → {V('02_delete', 'touch /srv/practice/new.txt')}, `rm` → {c(first_line(out('02_delete', 'rm -f readonly.txt; echo $?', None, 1)))} | 안으로 들어가기와 안의 파일에 닿기: `cd /srv/practice && pwd` → {V('02_delete', 'cd /srv/practice && pwd')} | 555 (`dr-xr-xr-x`) |
 
-## 4. 원문 기록
+## 4. 그룹으로 권한을 관리하는 이유 (확장성과 운영)
+
+공유 디렉토리 권한을 사람 단위가 아니라 그룹 단위로 준 효과를 직접 확인했다. guestuser 를 devteam 에 잠깐 넣었다가 빼는 동안 `/srv/practice/shared` 의 권한(2770, devuser:devteam)은 한 번도 바꾸지 않았다.
+
+{block(('08_group', 'id guestuser', None, 0), ('08_group', "stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared", None, 0), ('08_group', 'ls /srv/practice/shared', 'guestuser', 0), ('08_group', 'sudo usermod -aG devteam guestuser'), ('08_group', 'id guestuser', None, 1), ('08_group', 'getent group devteam', None, 0), ('08_group', 'ls /srv/practice/shared', 'guestuser', 1), ('08_group', 'cat /srv/practice/shared/memo.txt', 'guestuser'), ('08_group', "stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared", None, 1), ('08_group', 'sudo gpasswd -d guestuser devteam'), ('08_group', 'id guestuser', None, 2), ('08_group', 'ls /srv/practice/shared', 'guestuser', 2), ('08_group', "stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared", None, 2))}
+
+접근을 바꾼 것은 `usermod -aG` / `gpasswd -d` 한 줄씩뿐이고, 파일과 디렉토리는 손대지 않았다. 사람별로 권한을 주는 방식과 비교하면 이렇다.
+
+| 상황 | 사람별로 권한을 줄 때 | 그룹(devteam)으로 줄 때 |
+|---|---|---|
+| 팀원 1명 합류 | 공유 파일·디렉토리마다 그 사람 권한을 추가해야 한다. 기본 rwx 는 소유자 1명·그룹 1개·기타뿐이라 사람을 더 넣을 자리도 없다 (결국 기타에 열어 주게 됨) | `sudo usermod -aG devteam <계정>` 한 줄. 위 실험에서 바로 읽기가 열렸다 |
+| 팀원 1명 이탈 | 그 사람이 손댄 모든 경로를 찾아 권한을 거둬야 하고, 하나라도 빠뜨리면 접근이 남는다 | `sudo gpasswd -d <계정> devteam` 한 줄. 위 실험에서 바로 다시 거부되었다 |
+| 공유 파일이 늘어남 | 파일 수 × 사람 수 만큼 설정이 늘어난다 | setgid(2770 의 `s`) 덕분에 새 파일도 자동으로 devteam 그룹이 되어 추가 설정이 없다 |
+| 지금 누가 접근하는지 확인 | 경로마다 권한을 하나씩 열어 봐야 한다 | `getent group devteam` 한 줄이 곧 접근 가능한 사람 목록이다 |
+| 실수했을 때 영향 | 귀찮아서 `chmod 777`/기타 자리를 열면 팀 밖 모두에게 열린다 | 기타 자리는 `---` 로 닫아 둔 채 구성원만 바꾸므로 팀 밖으로 새지 않는다 |
+
+사용자가 3명에서 30명이 되어도 그룹 방식에서 디렉토리 권한은 그대로이고, 바뀌는 것은 그룹 구성원 목록뿐이다. 그래서 운영할 때 "누구에게 무엇을 허용하나"를 파일이 아니라 계정·그룹 관리에서 한 곳으로 정할 수 있다.
+
+## 5. 원문 기록
 
 ### 계정과 그룹
 {raw('01_accounts')}
@@ -123,7 +157,16 @@ checklist = f"""# 계정과 권한 점검 체크리스트
 ### 프로세스 실행 계정
 {raw('05_process')}
 
-**차이.** 같은 `sleep 300` 이라도 내 셸에서 띄운 것은 `{ME}`, `sudo` 로 띄운 것은 `root` 로 돈다. sudo 도 root 프로세스로 남아 그 sleep 의 부모가 된다(Ubuntu 22.04 기본 설정 `use_pty` 때문에 가상 터미널을 관리하는 sudo 가 하나 더 보인다). 프로세스는 실행한 계정의 권한을 그대로 갖기 때문에, root 로 도는 프로세스는 일반 계정이 신호를 보낼 수 없어 `kill` 이 `Operation not permitted` 로 거부되었고 `sudo kill` 로만 끝낼 수 있었다. 그래서 서비스가 파일을 못 읽거나 못 쓸 때는 먼저 `ps` 로 그 프로세스의 계정을 보고, 그 계정 기준으로 권한을 따져야 한다. `sudo` 는 `/srv` 아래 디렉토리 만들기, 계정·그룹 만들기, 남의 소유 디렉토리 권한 바꾸기, root 프로세스 정리처럼 관리자만 할 수 있는 일에만 썼고, 실습 디렉토리 안의 파일 작업과 거부 재현은 모두 일반 계정으로 했다.
+**ps 결과의 의미.** `USER` 열이 그 프로세스가 무엇을 읽고 쓰고 죽일 수 있는지를 정한다.
+
+**차이.** 같은 `sleep 300` 이라도 내 셸에서 띄운 것은 `{ME}`, `sudo` 로 띄운 것은 `root` 로 돈다. sudo 도 root 프로세스로 남아 그 sleep 의 부모가 된다(Ubuntu 22.04 기본 설정 `use_pty` 때문에 가상 터미널을 관리하는 sudo 가 하나 더 보인다). 프로세스는 실행한 계정의 권한을 그대로 갖기 때문에, root 로 도는 프로세스는 일반 계정이 신호를 보낼 수 없어 `kill` 이 `Operation not permitted` 로 거부되었고 `sudo kill` 로만 끝낼 수 있었다. 그래서 서비스가 파일을 못 읽거나 못 쓸 때는 먼저 `ps` 로 그 프로세스의 계정을 보고, 그 계정 기준으로 권한을 따져야 한다. 반대로 서비스를 필요 이상으로 root 로 띄우면, 그 서비스에 버그나 취약점이 하나만 있어도 공격자가 root 권한으로 `/etc/shadow` 를 읽거나 다른 팀원의 실험 결과를 지울 수 있다. 그래서 웹 서버 같은 서비스는 전용 일반 계정으로 돌리고, root 는 포트 열기처럼 꼭 필요한 순간에만 쓴다.
+
+| 구분 | 이번 실습에서 한 일 | 실행 계정 |
+|---|---|---|
+| 관리 작업 (sudo 사용) | `/srv/practice`·`shared` 만들기와 소유자 변경, `groupadd`·`useradd`·`usermod`·`gpasswd`, 다른 계정으로 전환(`sudo -u`), root 프로세스 정리(`sudo kill`) | root (sudo) |
+| 일반 작업 (sudo 없음) | 실습 디렉토리 안의 파일 만들기·chmod, 삭제 실험, 거부 3종 재현과 복구, 내 프로세스 kill | {ME} |
+
+`sudo` 는 `/srv` 아래 디렉토리 만들기, 계정·그룹 만들기, 남의 소유 디렉토리 권한 바꾸기, root 프로세스 정리처럼 관리자만 할 수 있는 일에만 썼고, 실습 디렉토리 안의 파일 작업과 거부 재현은 모두 일반 계정으로 했다.
 """
 
 # ---------------------------------------------------------------- failure-recovery.md
@@ -188,6 +231,24 @@ fr = f"""# 권한 관련 실패 3종 재현과 복구
 | (진입 거부의 다른 얼굴) | {V(F, 'cat locked/a.txt', None, 0)} | 파일은 644 로 멀쩡, **상위 디렉토리 x** 없음 | `namei -l` 가 `locked` 다음 단계에서 `Permission denied` | `chmod 755 locked` |
 
 `cat notes.txt` 와 `cat locked/a.txt` 는 문구가 똑같지만 원인이 다르다. 앞의 것은 파일 권한, 뒤의 것은 경로 중간 디렉토리 권한이 막았다.
+
+**권한 검사 흐름.** 커널은 아래 순서로 부류를 하나 고르고, 고른 자리의 비트만 본다.
+
+```mermaid
+flowchart TD
+    A[접근 시도] --> B{{내 UID 가 파일 소유자?}}
+    B -- 예 --> O[소유자 자리 rwx 만 본다]
+    B -- 아니오 --> C{{내 그룹 중 하나가 파일 그룹?}}
+    C -- 예 --> G[그룹 자리 rwx 만 본다]
+    C -- 아니오 --> T[기타 자리 rwx 만 본다]
+    O --> D{{필요한 비트가 있나?}}
+    G --> D
+    T --> D
+    D -- 있음 --> OK[허용]
+    D -- 없음 --> NO[Permission denied]
+```
+
+1번 사례(notes.txt, 044)는 소유자 자리에서 끝나 거부, guestuser 의 shared 접근은 기타 자리(`---`)에서 거부, devuser 는 그룹 자리(`rws`)에서 허용이다.
 
 **점검 절차.**
 
