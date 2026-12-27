@@ -1,0 +1,35 @@
+
+########## 8. 그룹 소속만 바꿔 접근 열고 닫기 ##########
+# sudo 암호를 한 번 확인합니다 (화면에 직접 입력)
+# [전] guestuser 는 devteam 밖
+ignim@DESKTOP-0CC0OQH:/srv/practice$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared
+drwxrws--- 2770 owner=devuser group=devteam /srv/practice/shared
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+# [추가] 디렉토리는 그대로 두고 그룹에 한 줄 추가
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo usermod -aG devteam guestuser
+ignim@DESKTOP-0CC0OQH:/srv/practice$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser),1001(devteam)
+ignim@DESKTOP-0CC0OQH:/srv/practice$ getent group devteam
+devteam:x:1001:devuser,guestuser
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+bonus_devuser.txt  memo.txt
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ cat /srv/practice/shared/memo.txt
+team memo
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared
+drwxrws--- 2770 owner=devuser group=devteam /srv/practice/shared
+# [제거] 그룹에서 빼면 같은 권한 그대로 다시 거부
+ignim@DESKTOP-0CC0OQH:/srv/practice$ sudo gpasswd -d guestuser devteam
+Removing user guestuser from group devteam
+ignim@DESKTOP-0CC0OQH:/srv/practice$ id guestuser
+uid=1002(guestuser) gid=1003(guestuser) groups=1003(guestuser)
+ignim@DESKTOP-0CC0OQH:/srv/practice$ getent group devteam
+devteam:x:1001:devuser
+guestuser@DESKTOP-0CC0OQH:/srv/practice$ ls /srv/practice/shared
+ls: cannot open directory '/srv/practice/shared': Permission denied
+ignim@DESKTOP-0CC0OQH:/srv/practice$ stat -c '%A %a owner=%U group=%G %n' /srv/practice/shared
+drwxrws--- 2770 owner=devuser group=devteam /srv/practice/shared
+
+[완료] /mnt/c/Users/CEO/Documents/linux41-kit/logs/lab/08_group.log
